@@ -65,7 +65,7 @@ class Game:
 
         if self.debug:
             for enemy in self.enemies:
-                label = self.font.render(enemy.state, True, enemy.color())
+                label = self.font.render(enemy.state.name, True, enemy.color)
                 screen.blit(label, (enemy.x - label.get_width() / 2, enemy.y - 34))
         self.draw_hud(screen, fps)
 
