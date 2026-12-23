@@ -35,12 +35,19 @@ class Bullet:
     RADIUS = 4
     created = 0        # сколько пуль создано за всю игру
 
-    def __init__(self, x, y):
-        self.x, self.y = x, y
+    def __init__(self):
+        self.x = 0
+        self.y = 0
+        self.active = False
         Bullet.created += 1
+
+    def launch(self, x, y):
+        self.x, self.y = x, y
 
     def update(self, dt):
         self.y -= self.SPEED * dt
+        if self.y < 0:
+            self.active = False
 
     def draw(self, screen):
         pygame.draw.circle(screen, BULLET, (self.x, self.y), self.RADIUS)

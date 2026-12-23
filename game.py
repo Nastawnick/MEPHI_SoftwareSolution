@@ -8,7 +8,7 @@ from enemy import Enemy
 class Game:
     def __init__(self):
         self.player = Player()
-        self.bullets = []
+        self.bullets = Pool(Bullet, 20)
         self.enemies = [Enemy() for _ in range(8)]
         self.stars = [(random.randrange(WIDTH), random.randrange(HEIGHT)) for _ in range(80)]
         self.font = pygame.font.SysFont("arial", 16)
@@ -28,11 +28,11 @@ class Game:
     def update(self, dt, keys):
         self.player.update(dt, keys)
         if keys[pygame.K_SPACE] and self.player.can_shoot():
-            self.bullets.append(Bullet(self.player.x, self.player.y - 20))
+            bullet = self.bullets.get()
+            bullet.launch(self.player.x, self.player.y - 20)
 
-        for bullet in self.bullets:
+        for bullet in self.bullets.active():
             bullet.update(dt)
-        self.bullets = [b for b in self.bullets if b.y > 0]
         for enemy in self.enemies:
             enemy.update(dt, self.player)
 
@@ -40,11 +40,11 @@ class Game:
 
     def check_collisions(self):
         self.checks = 0
-        for bullet in self.bullets[:]:
+        for bullet in self.bullets.active():
             for enemy in self.enemies:
                 self.checks += 1
                 if collide(bullet, enemy):
-                    self.bullets.remove(bullet)
+                    self.bullets.active().remove(bullet)
                     self.on_hit(enemy)
                     break
 
@@ -59,7 +59,7 @@ class Game:
         for star in self.stars:
             screen.set_at(star, (120, 130, 150))
 
-        for obj in self.enemies + self.bullets:
+        for obj in self.enemies + self.bullets.active():
             obj.draw(screen)
         self.player.draw(screen)
 
@@ -72,7 +72,7 @@ class Game:
     def draw_hud(self, screen, fps):
         lines = [
             f"FPS: {fps:.0f} (лимит {self.fps_limit}, клавиша L)",
-            f"Создано пуль: {Bullet.created}",
+            f"Создано пуль: {len(self.bullets.active())}",
             f"Врагов: {len(self.enemies)} (клавиша = добавляет 50)",
             f"Проверок столкновений: {self.checks}",
             f"Счёт: {self.score}",
@@ -85,3 +85,19 @@ class Game:
 def collide(a, b):
     distance = a.RADIUS + b.RADIUS
     return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < distance ** 2
+
+class Pool:
+    def __init__(self, create, size):
+        self.create = create
+        self.items = [create() for _ in range(size)]
+    def get(self):
+        for item in self.items:
+            if not item.active:
+                item.active = True
+                return item
+        item = self.create()
+        item.active = True
+        self.items.append(item)
+        return item
+    def active(self):
+        return [item for item in self.items if item.active]
