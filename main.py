@@ -10,15 +10,15 @@ game = Game()
 
 running = True
 while running:
-    clock.tick(game.fps_limit)
+    dt = clock.tick(game.fps_limit) / 1000
 
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        if event.type == pygame.KEYDOWN:
+        elif event.type == pygame.KEYDOWN:
             game.on_key(event.key)
 
-    game.update(dt=min(clock.tick(game.fps_limit) / 1000, 0.05), keys=pygame.key.get_pressed())
+    game.update(dt, pygame.key.get_pressed())
     game.draw(screen, clock.get_fps())
     pygame.display.flip()
 
