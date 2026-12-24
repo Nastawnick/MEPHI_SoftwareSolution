@@ -17,6 +17,8 @@ class Game:
         self.debug = False
         self.fps_limit = 60
         self.grid = Grid(48)
+        self.use_grid = True
+        self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
 
     def on_key(self, key):
         if key == pygame.K_F1:
@@ -25,6 +27,8 @@ class Game:
             self.fps_limit = 20 if self.fps_limit == 60 else 60
         if key == pygame.K_EQUALS:
             self.enemies += [Enemy() for _ in range(50)]
+        if key == pygame.K_g:
+            self.use_grid = not self.use_grid
 
     def update(self, dt, keys):
         self.player.update(dt, keys)
@@ -70,17 +74,28 @@ class Game:
         self.player.draw(screen)
 
         if self.debug:
+            self.x_lines_count = HEIGHT // self.grid.cell_size
+            self.y_lines_count = WIDTH // self.grid.cell_size
+            print(f"Drawing grid with {self.x_lines_count} x-lines and {self.y_lines_count} y-lines")
+            for i in range(self.x_lines_count):
+                pygame.draw.line(self.screen, (50, 50, 50), (0, i * self.grid.cell_size - 1), (WIDTH, i * self.grid.cell_size - 1), 1)
+
+            for i in range(self.y_lines_count):
+                pygame.draw.line(self.screen, (50, 50, 50), (i * self.grid.cell_size - 1, 0), (i * self.grid.cell_size - 1, HEIGHT), 1)
+            
             for enemy in self.enemies:
                 label = self.font.render(enemy.state.name, True, enemy.color)
                 screen.blit(label, (enemy.x - label.get_width() / 2, enemy.y - 34))
         self.draw_hud(screen, fps)
+
+
 
     def draw_hud(self, screen, fps):
         lines = [
             f"FPS: {fps:.0f} (лимит {self.fps_limit}, клавиша L)",
             f"Создано пуль: {len(self.bullets.active())}",
             f"Врагов: {len(self.enemies)} (клавиша = добавляет 50)",
-            f"Проверок столкновений: {self.checks}",
+            f"Проверок столкновений: {self.checks} (Сетка, клавиша G)",
             f"Счёт: {self.score}",
         ]
         pygame.draw.rect(screen, (0, 0, 0), (0, 0, 380, 112))
