@@ -1,9 +1,9 @@
 import random
 import pygame
 from config import WIDTH, HEIGHT, BACKGROUND, TEXT
-from entities import Player, Bullet
+from entities import Player, Bullet, Pool, Particle
 from enemy import Enemy
-
+import math
 
 class Game:
     def __init__(self):
@@ -19,6 +19,7 @@ class Game:
         self.grid = Grid(48)
         self.use_grid = True
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
+        self.particles = Pool(Particle, 300)
 
     def on_key(self, key):
         if key == pygame.K_F1:
@@ -40,6 +41,8 @@ class Game:
             bullet.update(dt)
         for enemy in self.enemies:
             enemy.update(dt, self.player)
+        for particle in self.particles.active():
+            particle.update(dt)
 
         self.check_collisions()
 
@@ -60,16 +63,21 @@ class Game:
 
     def on_hit(self, enemy):
         enemy.hit()
+        for _ in range(15):
+            self.particles.get().launch(enemy.x, enemy.y, enemy.state.color)
         if enemy.hp == 0:
             self.score += 1
+            for _ in range(40):
+                self.particles.get().launch(enemy.x, enemy.y, (255, 200, 80))
             enemy.respawn()
+
 
     def draw(self, screen, fps):
         screen.fill(BACKGROUND)
         for star in self.stars:
             screen.set_at(star, (120, 130, 150))
 
-        for obj in self.enemies + self.bullets.active():
+        for obj in self.enemies + self.bullets.active() + self.particles.active():
             obj.draw(screen)
         self.player.draw(screen)
 
@@ -107,22 +115,6 @@ def collide(a, b):
     distance = a.RADIUS + b.RADIUS
     return (a.x - b.x) ** 2 + (a.y - b.y) ** 2 < distance ** 2
 
-class Pool:
-    def __init__(self, create, size):
-        self.create = create
-        self.items = [create() for _ in range(size)]
-    def get(self):
-        for item in self.items:
-            if not item.active:
-                item.active = True
-                return item
-        item = self.create()
-        item.active = True
-        self.items.append(item)
-        return item
-    def active(self):
-        return [item for item in self.items if item.active]
-
 class Grid:
     def __init__(self, cell_size):
         self.cell_size = cell_size
@@ -144,3 +136,4 @@ class Grid:
             for dy in (-1, 0, 1):
                 result += self.cells.get((cx + dx, cy + dy), [])
         return result
+
