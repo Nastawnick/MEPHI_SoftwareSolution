@@ -1,5 +1,7 @@
 import pygame
 from config import WIDTH, HEIGHT, SHIP, BULLET
+import math
+import random
 
 
 class Player:
@@ -67,4 +69,32 @@ class Pool:
         return item
     def active(self):
         return [item for item in self.items if item.active]
-    
+
+class Particle:
+    def __init__(self):
+        self.active = False
+        self.x = 0
+        self.y = 0
+        self.vx = 0
+        self.vy = 0
+        self.life = 0
+        self.color = (255, 255, 255)
+
+    def launch(self, x, y, color):
+        angle = random.uniform(0, 2 * math.pi)
+        speed = random.uniform(50, 250)
+        self.x, self.y = x, y
+        self.vx = math.cos(angle) * speed
+        self.vy = math.sin(angle) * speed
+        self.life = random.uniform(0.3, 0.8)
+        self.color = color 
+
+    def update(self, dt):
+        self.x += self.vx * dt
+        self.y += self.vy * dt
+        self.life -= dt
+        if self.life <= 0:
+            self.active = False
+
+    def draw(self, screen):
+        pygame.draw.circle(screen, self.color, (int(self.x), int(self.y)), 2)
