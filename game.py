@@ -16,6 +16,7 @@ class Game:
         self.checks = 0
         self.debug = False
         self.fps_limit = 60
+        self.grid = Grid(48)
 
     def on_key(self, key):
         if key == pygame.K_F1:
@@ -40,8 +41,13 @@ class Game:
 
     def check_collisions(self):
         self.checks = 0
+        self.grid.clear()
+
+        for enemy in self.enemies:
+            self.grid.add(enemy)
         for bullet in self.bullets.active():
-            for enemy in self.enemies:
+            enemies = self.grid.near(bullet.x, bullet.y)
+            for enemy in enemies:
                 self.checks += 1
                 if collide(bullet, enemy):
                     self.bullets.active().remove(bullet)
@@ -101,3 +107,25 @@ class Pool:
         return item
     def active(self):
         return [item for item in self.items if item.active]
+
+class Grid:
+    def __init__(self, cell_size):
+        self.cell_size = cell_size
+        self.cells = {}
+
+    def cell_of(self, x, y):
+        return int(x // self.cell_size), int(y // self.cell_size)
+    
+    def clear(self):
+        self.cells.clear()
+
+    def add(self, obj):
+        self.cells.setdefault(self.cell_of(obj.x, obj.y), []).append(obj)
+
+    def near(self, x, y):
+        cx, cy = self.cell_of(x, y)
+        result = []
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                result += self.cells.get((cx + dx, cy + dy), [])
+        return result
