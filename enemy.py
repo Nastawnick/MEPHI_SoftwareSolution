@@ -46,6 +46,7 @@ class Enemy:
         self.flash = 6
         if self.hp == 1:
             self.state = Flee()
+            self.color = self.state.color
 
     # def color(self):
     #     if self.flash > 0:
@@ -72,10 +73,12 @@ class Chase:
     name = "погоня"
     color = (240, 160, 60)
     def update(self, enemy, player, dt):
-        enemy.x += (player.x - enemy.x) * 0.03 * dt
-        enemy.y += enemy.SPEED // 2 * dt
+        enemy.x += (player.x - enemy.x) * 2 * dt
+        enemy.y += 60 * dt
         if enemy.y > HEIGHT / 2:
             return Attack()
+        if abs(player.x - enemy.x) > 200:
+            return Patrol()
         
 class Attack:
     name = "атака"
@@ -88,7 +91,7 @@ class Attack:
 
 class Flee():
     name = "бегство"
-    color = (100, 100, 100)
+    color = (128, 0, 128)
     time = 0
     def update(self, enemy, player, dt):
         self.time += dt
